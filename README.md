@@ -8,6 +8,22 @@
 - **操作系统**：Windows 11 26H2（简体中文）
 - **软件版本**：Petrel 2022
 
+## 效果对比
+
+### 对话框面板（Import multiple well paths）
+
+启用前，红框中的标签与相邻控件重叠，底部的 `OK for all` 按钮只显示 `OK for`。启用后，标签和按钮文字都能完整显示。
+
+| 启用前（默认宋体 9pt） | 启用后（Microsoft Sans Serif 8pt） |
+| --- | --- |
+| ![启用前-对话框](images/before-dialog.png) | ![启用后-对话框](images/after-dialog.png) |
+
+### 侧边栏面板（Input / Models）
+
+| 启用前（默认宋体 9pt） | 启用后（Microsoft Sans Serif 8pt） |
+| --- | --- |
+| ![启用前-侧边栏面板](images/before-panel.png) | ![启用后-侧边栏面板](images/after-panel.png) |
+
 ## 安装与使用
 
 1. 安装并打开 [Windhawk](https://windhawk.net/)。
