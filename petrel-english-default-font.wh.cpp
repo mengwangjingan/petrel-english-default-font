@@ -1,53 +1,85 @@
 // ==WindhawkMod==
 // @id              petrel-english-default-font
-// @name            Petrel 英文默认字体修复
-// @description     仅针对 Petrel 进程，将中文 Windows 的默认 GUI 字体（宋体 9pt）替换为英文系统默认字体（Microsoft Sans Serif 8pt），解决 Panel 面板缺字与截断问题
+// @name            Petrel English Default Font
+// @name:zh-CN      Petrel 英文默认字体修复
+// @description     Replaces the Chinese Windows default GUI font (SimSun 9pt) with Microsoft Sans Serif 8pt for Petrel only, fixing truncated panel labels.
+// @description:zh-CN 仅针对 Petrel 进程，将中文 Windows 的默认 GUI 字体（宋体 9pt）替换为英文系统默认字体（Microsoft Sans Serif 8pt），解决 Panel 面板缺字与截断问题。
 // @version         1.2.0
 // @author          mengwangjingan
 // @github          https://github.com/mengwangjingan
+// @homepage        https://github.com/mengwangjingan/petrel-english-default-font
 // @include         Petrel.exe
 // @compilerOptions -lgdi32
+// @license         MIT
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
 /*
+# Petrel English Default Font
+
+On Simplified Chinese Windows, the legacy GDI stock font
+`GetStockObject(DEFAULT_GUI_FONT)` resolves to **SimSun 9pt** (whose half-width
+Latin glyphs are monospaced and wider than Western proportional fonts), causing
+labels and buttons inside Schlumberger Petrel panels to be clipped or truncated.
+
+This mod hooks `GetStockObject(DEFAULT_GUI_FONT)` and `DeleteObject` **only
+inside `Petrel.exe`** and substitutes it with the English Windows default GUI
+font (**Microsoft Sans Serif 8pt**, dynamically scaled to match your display
+DPI), without changing the Windows display language, system locale, or registry.
+
+## Tested Environment
+- **OS**: Windows 11 26H2 (Simplified Chinese)
+- **App**: Petrel 2020
+
+## Usage
+1. Enable this mod (works **out of the box** — no settings changes required).
+2. Fully close and restart **Petrel** so `.NET` / Win32 picks up the new default
+   font at startup (restarting Petrel is also required after changing settings
+   or disabling the mod).
+
+---
+
 # Petrel 英文默认字体修复
 
-解决在简体中文 Windows 环境下运行 Schlumberger Petrel 时，因系统底层默认 GUI 字体（`DEFAULT_GUI_FONT`）为**宋体（SimSun，9pt，英文字符等宽且偏宽）**导致的 Panel 面板文字截断、显示不全（缺字）问题。
+在简体中文 Windows 环境下，传统 GDI 接口 `GetStockObject(DEFAULT_GUI_FONT)` 默认返回**宋体（SimSun，9pt）**，其半角英文字母等宽且偏宽，容易导致 Petrel 固定尺寸 Panel 面板中的英文文字被截断、显示不全。
 
-## 特性
-- **仅单进程生效**：只注入 `Petrel.exe`，完全不影响 Windows 系统界面和其他任何软件。
-- **保留纯中文 Windows 环境**：无需安装英文语言包，也无需更改“非 Unicode 程序的语言”，可正常打开包含中文路径的工区。
-- **自动适配高分屏 DPI**：按系统原始 `DEFAULT_GUI_FONT` 高度动态换算字号，兼容 100% / 125% / 150% / 200% 缩放。
-- **极简极低开销**：仅 Hook `GetStockObject` 与 `DeleteObject` 两个 GDI 接口，正常运行期间热路径零锁。
+本模组**仅针对 `Petrel.exe` 单进程**拦截 `GetStockObject(DEFAULT_GUI_FONT)` 与 `DeleteObject`，将默认 GUI 字体替换为英文版 Windows 标准字体（**Microsoft Sans Serif 8pt**，并按系统缩放比例自动适配 100% / 125% / 150% / 200% DPI），无需切换 Windows 显示语言、无需安装英文语言包，也无需修改注册表或系统区域设置。
+
+## 测试环境
+- **操作系统**：Windows 11 26H2（简体中文）
+- **软件版本**：Petrel 2020
 
 ## 使用说明
-1. 在 Windhawk 中启用本模组后，**完全关闭并重新启动 Petrel** 即可生效（.NET 会在程序启动时缓存默认字体）。
-2. 如需修改字体或字号，请在模组的 **设置（Settings）** 页面调整后保存，并重启 Petrel。
-3. 如果你的 Petrel 主进程名称不是 `Petrel.exe`，请在源码头部修改 `@include` 后重新编译。
+1. 启用本模组即可，**开箱即用，无需修改任何默认配置参数**。
+2. **完全退出并重新启动 Petrel** 后生效（修改设置或停用模组后同样需要重启 Petrel）。
 */
 // ==/WindhawkModReadme==
 
 // ==WindhawkModSettings==
 /*
 - fontName: Microsoft Sans Serif
-  $name: 字体名称
-  $description: "必须填写 TrueType 字体（推荐 Microsoft Sans Serif、Tahoma 或 Segoe UI）。切勿填写旧版点阵字体 MS Sans Serif，否则 .NET GDI+ 会报错。"
+  $name: Font name
+  $name:zh-CN: 字体名称
+  $description: "Must be an installed TrueType font (e.g. Microsoft Sans Serif, Tahoma, or Segoe UI). Do not use the legacy bitmap font MS Sans Serif."
+  $description:zh-CN: "必须填写已安装的 TrueType 字体（推荐 Microsoft Sans Serif、Tahoma 或 Segoe UI）。切勿填写旧版点阵字体 MS Sans Serif，否则 .NET GDI+ 会报错。"
 - fontSizePt: 8
-  $name: 字号（pt）
-  $description: "英文版 Windows 默认值为 8（96 DPI 下为 -11px / .NET 中为 8.25pt，192 DPI 下为 -21px）。填 0 表示保留系统原始高度。"
+  $name: Font size (pt)
+  $name:zh-CN: 字号（pt）
+  $description: "Scales relative to the 9pt Simplified Chinese Windows stock font (8 gives -11px at 96 DPI / 8.25pt in .NET, -21px at 192 DPI; on non-9pt locales such as English 8pt, a value of 8 scales slightly smaller). Set to 0 to keep the original height."
+  $description:zh-CN: "基于简体中文 Windows 默认的 9pt 宋体按比例换算（默认 8 对应英文 Windows 标准：96 DPI 下 -11px / .NET 中 8.25pt，192 DPI 下 -21px；在非 9pt 系统区域下会略微偏小）。填 0 表示保留系统原始高度。"
 */
 // ==/WindhawkModSettings==
 
 #include <windows.h>
+#include <windhawk_utils.h>
 #include <atomic>
 #include <cwchar>
 #include <mutex>
 #include <string>
 #include <vector>
 
-using GetStockObject_t = HGDIOBJ(WINAPI*)(int);
-using DeleteObject_t = BOOL(WINAPI*)(HGDIOBJ);
+using GetStockObject_t = decltype(&GetStockObject);
+using DeleteObject_t = decltype(&DeleteObject);
 
 static GetStockObject_t pOrig_GetStockObject_Gdi32 = nullptr;
 static GetStockObject_t pOrig_GetStockObject_Full = nullptr;
@@ -63,13 +95,9 @@ static std::atomic<int> g_cachedOrigHeight{0};
 static std::atomic<bool> g_hasRetiredFonts{false};
 
 static void LoadSettings() {
-    std::wstring name = L"Microsoft Sans Serif";
-    if (PCWSTR raw = Wh_GetStringSetting(L"fontName")) {
-        if (raw[0]) {
-            name = raw;
-        }
-        Wh_FreeStringSetting(raw);
-    }
+    WindhawkUtils::StringSetting raw =
+        WindhawkUtils::StringSetting::make(L"fontName");
+    std::wstring name = *raw.get() ? raw.get() : L"Microsoft Sans Serif";
     int sizePt = Wh_GetIntSetting(L"fontSizePt");
 
     std::lock_guard<std::mutex> lock(g_mutex);
@@ -167,19 +195,32 @@ BOOL Wh_ModInit() {
     LoadSettings();
     RebuildFont();
 
-    HMODULE hGdi32 = LoadLibraryW(L"gdi32.dll");
+    HMODULE hGdi32 = GetModuleHandleW(L"gdi32.dll");
     HMODULE hFull = GetModuleHandleW(L"gdi32full.dll");
 
-    void* pGdi32 = hGdi32 ? (void*)GetProcAddress(hGdi32, "GetStockObject") : nullptr;
-    void* pFull = hFull ? (void*)GetProcAddress(hFull, "GetStockObject") : nullptr;
-    if (pGdi32) {
-        Wh_SetFunctionHook(pGdi32, (void*)Hook_GetStockObject_Gdi32, (void**)&pOrig_GetStockObject_Gdi32);
+    auto pGdi32 = hGdi32 ? reinterpret_cast<GetStockObject_t>(
+                               GetProcAddress(hGdi32, "GetStockObject"))
+                         : nullptr;
+    auto pFull = hFull ? reinterpret_cast<GetStockObject_t>(
+                             GetProcAddress(hFull, "GetStockObject"))
+                       : nullptr;
+    auto pDel = hGdi32 ? reinterpret_cast<DeleteObject_t>(
+                             GetProcAddress(hGdi32, "DeleteObject"))
+                       : nullptr;
+
+    if (!pGdi32 || !WindhawkUtils::SetFunctionHook(
+                       pGdi32, Hook_GetStockObject_Gdi32,
+                       &pOrig_GetStockObject_Gdi32)) {
+        Wh_Log(L"Failed to hook gdi32!GetStockObject");
     }
-    if (pFull && pFull != pGdi32) {
-        Wh_SetFunctionHook(pFull, (void*)Hook_GetStockObject_Full, (void**)&pOrig_GetStockObject_Full);
+    if (pFull && pFull != pGdi32 &&
+        !WindhawkUtils::SetFunctionHook(pFull, Hook_GetStockObject_Full,
+                                        &pOrig_GetStockObject_Full)) {
+        Wh_Log(L"Failed to hook gdi32full!GetStockObject");
     }
-    if (void* pDel = hGdi32 ? (void*)GetProcAddress(hGdi32, "DeleteObject") : nullptr) {
-        Wh_SetFunctionHook(pDel, (void*)Hook_DeleteObject, (void**)&pOrig_DeleteObject);
+    if (!pDel || !WindhawkUtils::SetFunctionHook(pDel, Hook_DeleteObject,
+                                                 &pOrig_DeleteObject)) {
+        Wh_Log(L"Failed to hook gdi32!DeleteObject");
     }
     return TRUE;
 }
@@ -191,14 +232,16 @@ void Wh_ModSettingsChanged() {
 }
 
 void Wh_ModUninit() {
-    DeleteObject_t delFn = pOrig_DeleteObject ? pOrig_DeleteObject : DeleteObject;
+    std::vector<HFONT> retired;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        retired.swap(g_retiredFonts);
+        g_hasRetiredFonts.store(false, std::memory_order_release);
+    }
     if (HFONT cur = g_customFont.exchange(nullptr, std::memory_order_acq_rel)) {
-        delFn(cur);
+        DeleteObject(cur);
     }
-    std::lock_guard<std::mutex> lock(g_mutex);
-    for (HFONT old : g_retiredFonts) {
-        delFn(old);
+    for (HFONT old : retired) {
+        DeleteObject(old);
     }
-    g_retiredFonts.clear();
-    g_hasRetiredFonts.store(false, std::memory_order_release);
 }
